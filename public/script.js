@@ -214,8 +214,9 @@ function openEditor(img) {
     document.getElementById('watermark-text').value = '';
     document.getElementById('format-select').value = '';
 
-    // Reset toggle buttons visual state (simple implementation)
-    // In a real app we'd track state variables
+    // Start Live Preview
+    // attachLivePreviewListeners(); // Moved to init to avoid duplicate listeners
+    updatePreview();
 }
 
 let transformOptions = {
@@ -226,7 +227,85 @@ let transformOptions = {
 function toggleOption(opt) {
     transformOptions[opt] = !transformOptions[opt];
     // Visual feedback could be added here
-    alert(`${opt} set to ${transformOptions[opt]}`);
+    // alert(`${opt} set to ${transformOptions[opt]}`); // Removed alert for smoother UX
+    updatePreview();
+}
+
+// --- Live Preview Logic ---
+
+function attachLivePreviewListeners() {
+    const inputs = [
+        'rotate-range',
+        'check-grayscale',
+        'watermark-text',
+        // 'resize-w', 'resize-h' // Resize doesn't easily map to CSS preview without layout shifts, skipping for now or can use width/height style
+    ];
+
+    inputs.forEach(id => {
+        const el = document.getElementById(id);
+        if (el) {
+            el.addEventListener('input', updatePreview);
+            el.addEventListener('change', updatePreview);
+        }
+    });
+}
+
+function updatePreview() {
+    const imgEl = document.getElementById('editor-image');
+    if (!imgEl) return;
+
+    // 1. Rotate
+    const rotateVal = document.getElementById('rotate-range').value || 0;
+
+    // 2. Flip / Mirror
+    // Backend flip (ImageOps.flip) is Vertical. CSS scaleY(-1)
+    // Backend mirror (ImageOps.mirror) is Horizontal. CSS scaleX(-1)
+    let scaleX = transformOptions.mirror ? -1 : 1;
+    let scaleY = transformOptions.flip ? -1 : 1;
+
+    // Apply Transform
+    // Note: Order matters. PIL rotates then flips? Or Flips then rotates?
+    // Usually rotate then flip is safer for intuitive UI if user sees the rotated image then flips it relative to current view.
+    // CSS transform applies right-to-left (or bottom-up). 
+    // Let's try: rotate first, then flip. CSS: scale(...) rotate(...)
+    imgEl.style.transform = `rotate(${rotateVal}deg) scale(${scaleX}, ${scaleY})`;
+
+    // 3. Grayscale
+    const isGrayscale = document.getElementById('check-grayscale').checked;
+    imgEl.style.filter = isGrayscale ? 'grayscale(100%)' : 'none';
+
+    // 4. Watermark
+    updateWatermark();
+}
+
+function updateWatermark() {
+    const text = document.getElementById('watermark-text').value;
+    const previewContainer = document.querySelector('.editor-preview');
+    let wmOverlay = document.getElementById('watermark-overlay');
+
+    if (!text) {
+        if (wmOverlay) wmOverlay.style.display = 'none';
+        return;
+    }
+
+    if (!wmOverlay) {
+        wmOverlay = document.createElement('div');
+        wmOverlay.id = 'watermark-overlay';
+        wmOverlay.className = 'watermark-overlay';
+        previewContainer.appendChild(wmOverlay);
+    }
+
+    wmOverlay.textContent = text;
+    wmOverlay.style.display = 'block';
+
+    // Match the rotation/flip of the image? 
+    // Usually watermark is applied ON TOP of the transformed image in the backend?
+    // If backend applies watermark LAST, it will NOT be rotated/flipped with the image.
+    // If backend applies watermark FIRST, it WILL be rotated/flipped.
+    // Looking at backend code:
+    // 1. Resize -> 2. Rotate -> 3. Flip -> 4. Grayscale -> 5. Watermark
+    // So Watermark is applied LAST. It should NOT be rotated/flipped.
+    // It should just sit on top.
 }
 
 async function saveTransformation() {
@@ -284,4 +363,11 @@ async function saveTransformation() {
         // reset options
         transformOptions = { flip: false, mirror: false };
     }
+}
+
+// Initialize listeners once
+document.addEventListener('DOMContentLoaded', attachLivePreviewListeners);
+// Fallback if script is loaded after DOM content loaded (e.g. defer)
+if (document.readyState === 'complete' || document.readyState === 'interactive') {
+    attachLivePreviewListeners();
 }

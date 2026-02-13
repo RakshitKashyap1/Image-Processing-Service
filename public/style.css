@@ -71,8 +71,13 @@ body {
 }
 
 @keyframes move {
-    from { transform: translate(0, 0) scale(1); }
-    to { transform: translate(50px, 50px) scale(1.1); }
+    from {
+        transform: translate(0, 0) scale(1);
+    }
+
+    to {
+        transform: translate(50px, 50px) scale(1.1);
+    }
 }
 
 /* Auth Container */
@@ -97,6 +102,7 @@ body {
     font-size: 2.5rem;
     background: linear-gradient(to right, #6366f1, #ec4899);
     -webkit-background-clip: text;
+    background-clip: text;
     -webkit-text-fill-color: transparent;
     margin-bottom: 0.5rem;
 }
@@ -186,7 +192,8 @@ body {
     display: grid;
     grid-template-columns: 250px 1fr;
     gap: 2rem;
-    height: 90vh; /* Fixed height for dashboard view */
+    height: 90vh;
+    /* Fixed height for dashboard view */
 }
 
 /* Sidebar */
@@ -218,7 +225,8 @@ body {
     transition: 0.3s;
 }
 
-.nav-btn:hover, .nav-btn.active {
+.nav-btn:hover,
+.nav-btn.active {
     background: rgba(255, 255, 255, 0.1);
 }
 
@@ -295,7 +303,7 @@ body {
 
 .editor-preview {
     flex: 2;
-    background: rgba(0,0,0,0.3);
+    background: rgba(0, 0, 0, 0.3);
     border-radius: 12px;
     display: flex;
     align-items: center;
@@ -308,6 +316,21 @@ body {
     max-width: 100%;
     max-height: 100%;
     object-fit: contain;
+    transition: transform 0.2s ease, filter 0.2s ease;
+}
+
+.watermark-overlay {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    font-size: 3rem;
+    color: rgba(255, 255, 255, 0.5);
+    font-weight: bold;
+    pointer-events: none;
+    z-index: 10;
+    white-space: nowrap;
+    text-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
 }
 
 .editor-controls {
@@ -353,8 +376,13 @@ body {
 }
 
 @keyframes spin {
-    0% { transform: rotate(0deg); }
-    100% { transform: rotate(360deg); }
+    0% {
+        transform: rotate(0deg);
+    }
+
+    100% {
+        transform: rotate(360deg);
+    }
 }
 
 /* Scrollbar */
